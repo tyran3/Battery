@@ -232,17 +232,6 @@
           fill 350ms ease;
       }
 
-      .overloading .battery-fill {
-        animation: overload 2.8s ease-in forwards;
-      }
-
-      @keyframes overload {
-        to {
-          fill: #fff;
-          filter: drop-shadow(0 0 18px rgb(255 255 255 / 90%));
-        }
-      }
-
       .exploding {
         animation: explosion 1.2s ease-out forwards;
       }
@@ -634,6 +623,21 @@
       </div>
     </div>
 
+    <div
+      class="battery-alert-backdrop is-hidden"
+      id="full-battery-alert"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="full-battery-title"
+      aria-describedby="full-battery-message"
+    >
+      <div class="battery-alert">
+        <h2 id="full-battery-title">Battery Full</h2>
+        <p id="full-battery-message">The battery is already at 100%.</p>
+        <button id="dismiss-full-battery" type="button">Dismiss</button>
+      </div>
+    </div>
+
     <script>
       const STORAGE_KEY = "battery-monitor-state";
       const MAX_ARROW_COUNT = 12;
@@ -653,6 +657,8 @@
       const openRenew = document.querySelector("#open-renew");
       const cancelRenew = document.querySelector("#cancel-renew");
       const confirmRenew = document.querySelector("#confirm-renew");
+      const fullBatteryAlert = document.querySelector("#full-battery-alert");
+      const dismissFullBattery = document.querySelector("#dismiss-full-battery");
       const flowArrows = document.querySelector("#flow-arrows");
       const arrows = [];
       const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -681,7 +687,6 @@
             : 0;
       arrowsFlowing ||= arrowCount > 0;
       let fullChargeClicks = 0;
-      let overloadTimeout;
       let arrowStartTimeouts = [];
       let drainTimeout = null;
       let runtimeInterval = null;
@@ -790,7 +795,6 @@
       }
 
       function resetBattery() {
-        clearTimeout(overloadTimeout);
         clearTimeout(drainTimeout);
         arrowStartTimeouts.forEach((timeout) => clearTimeout(timeout));
         arrowStartTimeouts = [];
@@ -808,14 +812,12 @@
         updateLevel();
         updateRuntime();
         batteryAlert.classList.add("is-hidden");
-        circuit.classList.remove("overloading", "is-flowing", "exploding");
+        circuit.classList.remove("is-flowing", "exploding");
         saveState();
         if (runtimeInterval !== null) scheduleDrain();
       }
 
       function explode() {
-        clearTimeout(overloadTimeout);
-        circuit.classList.remove("overloading");
         circuit.classList.add("exploding");
         window.setTimeout(resetBattery, 1200);
         playExplosionSound();
@@ -842,14 +844,9 @@
         }
 
         fullChargeClicks += 1;
-        if (circuit.classList.contains("overloading")) {
-          explode();
-        } else if (fullChargeClicks >= 5) {
-          circuit.classList.add("overloading");
-          overloadTimeout = window.setTimeout(() => {
-            circuit.classList.remove("overloading");
-            fullChargeClicks = 0;
-          }, 3000);
+        if (fullChargeClicks > 5) {
+          fullBatteryAlert.classList.remove("is-hidden");
+          dismissFullBattery.focus();
         }
         saveState();
       }
@@ -857,6 +854,7 @@
       function drainBattery() {
         if (level <= 0 || circuit.classList.contains("exploding")) return;
         level = Math.max(0, level - 1);
+        fullChargeClicks = 0;
         updateLevel();
         saveState();
         if (level === 20) {
@@ -922,6 +920,10 @@
         chargeFeedback.classList.remove("is-rising");
       });
       dismissAlert.addEventListener("click", () => batteryAlert.classList.add("is-hidden"));
+      dismissFullBattery.addEventListener("click", () => {
+        fullBatteryAlert.classList.add("is-hidden");
+        powerSource.focus();
+      });
       openRenew.addEventListener("click", () => {
         renewConfirm.classList.remove("is-hidden");
         confirmRenew.focus();
