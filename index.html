@@ -273,6 +273,30 @@
         pointer-events: none;
       }
 
+      .charge-feedback {
+        fill: #c7e4ff;
+        font-size: 24px;
+        font-weight: 700;
+        opacity: 0;
+        pointer-events: none;
+        text-anchor: middle;
+      }
+
+      .charge-feedback.is-rising {
+        animation: charge-feedback-rise 1.1s ease-out forwards;
+      }
+
+      @keyframes charge-feedback-rise {
+        0% {
+          opacity: 1;
+          transform: translateY(0);
+        }
+        100% {
+          opacity: 0;
+          transform: translateY(-38px);
+        }
+      }
+
       .svg-label {
         fill: #8d998f;
         font-size: 13px;
@@ -523,6 +547,13 @@
 
               <text class="svg-label" x="76" y="431">POWER SOURCE</text>
               <text class="svg-label" x="759" y="25">BATTERY</text>
+              <text
+                id="charge-feedback"
+                class="charge-feedback"
+                x="839"
+                y="57"
+                aria-hidden="true"
+              >+1</text>
 
               <g
                 id="power-source"
@@ -615,6 +646,7 @@
       const circuit = document.querySelector("#circuit");
       const powerSource = document.querySelector("#power-source");
       const powerSourceVisual = document.querySelector("#power-source-visual");
+      const chargeFeedback = document.querySelector("#charge-feedback");
       const batteryAlert = document.querySelector("#battery-alert");
       const dismissAlert = document.querySelector("#dismiss-alert");
       const renewConfirm = document.querySelector("#renew-confirm");
@@ -733,6 +765,12 @@
         saveState();
       }
 
+      function showChargeFeedback() {
+        chargeFeedback.classList.remove("is-rising");
+        void chargeFeedback.getBoundingClientRect();
+        chargeFeedback.classList.add("is-rising");
+      }
+
       function playExplosionSound() {
         const AudioContext = window.AudioContext || window.webkitAudioContext;
         if (!AudioContext) return;
@@ -788,6 +826,7 @@
         powerSourceVisual.classList.remove("popping");
         void powerSourceVisual.getBoundingClientRect();
         powerSourceVisual.classList.add("popping");
+        showChargeFeedback();
         startArrowFlow();
         if (arrowCount < MAX_ARROW_COUNT) {
           arrowCount += 1;
@@ -878,6 +917,9 @@
       });
       powerSource.addEventListener("animationend", (event) => {
         if (event.animationName === "charger-pop") powerSourceVisual.classList.remove("popping");
+      });
+      chargeFeedback.addEventListener("animationend", () => {
+        chargeFeedback.classList.remove("is-rising");
       });
       dismissAlert.addEventListener("click", () => batteryAlert.classList.add("is-hidden"));
       openRenew.addEventListener("click", () => {
