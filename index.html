@@ -16,6 +16,7 @@
         font-synthesis: none;
         text-rendering: optimizeLegibility;
         --green: #a7e887;
+        --muted: #929e95;
         --battery-color: #a7e887;
       }
 
@@ -41,6 +42,29 @@
         width: min(1120px, calc(100% - 48px));
         margin: 0 auto;
         padding: 34px 0 48px;
+      }
+
+      .run-info {
+        margin-bottom: 28px;
+        text-align: center;
+      }
+
+      .credits {
+        margin: 0 0 7px;
+        background: linear-gradient(90deg, #ff625d, #ffca60, #8bea72, #61c5ff, #bf8aff, #ff625d);
+        background-clip: text;
+        color: transparent;
+        font-size: 15px;
+        font-weight: 750;
+        letter-spacing: 0.06em;
+        -webkit-background-clip: text;
+      }
+
+      .runtime {
+        margin: 0;
+        color: #fff;
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
       }
 
       .topbar,
@@ -81,19 +105,27 @@
       }
 
       main {
-        padding-top: clamp(52px, 9vh, 96px);
+        padding-top: clamp(34px, 6vh, 64px);
       }
 
       .intro {
-        margin-bottom: 32px;
+        margin-bottom: 25px;
       }
 
       h1 {
         margin: 0;
-        font-size: clamp(38px, 6vw, 64px);
+        font-size: clamp(28px, 4vw, 44px);
         font-weight: 540;
         letter-spacing: -0.055em;
         line-height: 1.02;
+      }
+
+      .intro-copy {
+        max-width: 700px;
+        margin: 13px 0 0;
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.6;
       }
 
       .monitor-card {
@@ -111,16 +143,11 @@
 
       .section-heading h2 {
         margin: 0;
-        color: #dce5dc;
+        color: #ef7373;
         font-size: 12px;
         font-weight: 600;
         letter-spacing: 0.11em;
         text-transform: uppercase;
-      }
-
-      .section-heading span {
-        color: #7f8c82;
-        font-size: 12px;
       }
 
       .diagram {
@@ -150,13 +177,24 @@
         stroke-width: 4;
         stroke-linecap: round;
         stroke-linejoin: round;
-        opacity: 0.7;
+        opacity: 0;
         vector-effect: non-scaling-stroke;
+      }
+
+      .is-flowing .wire-glow {
+        opacity: 0.9;
       }
 
       .flow-arrow {
         fill: #c7e4ff;
         filter: drop-shadow(0 0 3px rgb(199 228 255 / 75%));
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 120ms ease;
+      }
+
+      .is-flowing .flow-arrow {
+        opacity: 1;
       }
 
       .battery-shell {
@@ -175,6 +213,42 @@
         transition:
           width 350ms ease,
           fill 350ms ease;
+      }
+
+      .overloading .battery-fill {
+        animation: overload 2.8s ease-in forwards;
+      }
+
+      @keyframes overload {
+        to {
+          fill: #fff;
+          filter: drop-shadow(0 0 18px rgb(255 255 255 / 90%));
+        }
+      }
+
+      .exploding {
+        animation: explosion 1.2s ease-out forwards;
+      }
+
+      @keyframes explosion {
+        0% {
+          filter: brightness(1);
+          transform: scale(1);
+        }
+        18% {
+          filter: brightness(4);
+          transform: scale(1.09);
+        }
+        55% {
+          filter: brightness(1.8);
+          transform: scale(0.94);
+          opacity: 1;
+        }
+        100% {
+          filter: brightness(1);
+          transform: scale(1);
+          opacity: 1;
+        }
       }
 
       .battery-bolt {
@@ -199,6 +273,28 @@
         fill: #202a22;
         stroke: #3987f4;
         stroke-width: 2;
+      }
+
+      .power-source {
+        cursor: pointer;
+        outline: none;
+        transform-box: fill-box;
+        transform-origin: center;
+      }
+
+      .power-source:focus-visible .source-face {
+        stroke: #c7e4ff;
+        stroke-width: 4;
+      }
+
+      .power-source.popping {
+        animation: charger-pop 220ms ease-out;
+      }
+
+      @keyframes charger-pop {
+        45% {
+          transform: scale(1.24);
+        }
       }
 
       .power-bolt {
@@ -235,53 +331,56 @@
         transition: color 350ms ease;
       }
 
-      input[type="range"] {
-        display: block;
+      .battery-alert-backdrop {
+        position: fixed;
+        z-index: 5;
+        display: grid;
+        padding: 20px;
+        place-items: center;
+        background: rgb(0 0 0 / 48%);
+        inset: 0;
+      }
+
+      .battery-alert {
+        width: min(400px, 100%);
+        overflow: hidden;
+        border-radius: 15px;
+        background: #fff;
+        box-shadow: 0 22px 70px rgb(0 0 0 / 35%);
+        color: #171717;
+        text-align: center;
+      }
+
+      .battery-alert h2 {
+        margin: 22px 16px 7px;
+        font-size: 21px;
+        font-weight: 650;
+      }
+
+      .battery-alert p {
+        margin: 0 16px 20px;
+        font-size: 17px;
+      }
+
+      .battery-alert button {
         width: 100%;
-        height: 5px;
-        margin: 0;
-        border-radius: 99px;
-        appearance: none;
-        background: linear-gradient(
-          to right,
-          var(--battery-color) 0%,
-          var(--battery-color) var(--range-progress),
-          #354037 var(--range-progress),
-          #354037 100%
-        );
+        padding: 14px;
+        border: 0;
+        border-top: 1px solid #d6d6d6;
+        background: #fff;
+        color: #0876d1;
         cursor: pointer;
+        font-size: 17px;
+        font-weight: 600;
       }
 
-      input[type="range"]::-webkit-slider-thumb {
-        width: 15px;
-        height: 15px;
-        border: 3px solid #172019;
-        border-radius: 50%;
-        appearance: none;
-        background: var(--battery-color);
-        box-shadow: 0 0 0 1px var(--battery-color);
+      .battery-alert button:focus-visible {
+        outline: 3px solid #0876d1;
+        outline-offset: -4px;
       }
 
-      input[type="range"]::-moz-range-thumb {
-        width: 10px;
-        height: 10px;
-        border: 3px solid #172019;
-        border-radius: 50%;
-        background: var(--battery-color);
-        box-shadow: 0 0 0 1px var(--battery-color);
-      }
-
-      input[type="range"]:focus-visible {
-        outline: 2px solid #d5efc8;
-        outline-offset: 7px;
-      }
-
-      .range-labels {
-        justify-content: space-between;
-        margin-top: 10px;
-        color: #768178;
-        font-size: 10px;
-        font-variant-numeric: tabular-nums;
+      .is-hidden {
+        display: none;
       }
 
       @media (max-width: 620px) {
@@ -290,8 +389,12 @@
           padding-top: 22px;
         }
 
+        .run-info {
+          margin-bottom: 22px;
+        }
+
         main {
-          padding-top: 58px;
+          padding-top: 40px;
         }
 
         .intro {
@@ -325,6 +428,11 @@
   </head>
   <body>
     <div class="page">
+      <section class="run-info" aria-label="Battery runtime">
+        <p class="credits">Made By tyran</p>
+        <p class="runtime" id="runtime">Battery Run Time: 0 hours, 0 minutes, 0 seconds</p>
+      </section>
+
       <header class="topbar">
         <div class="brand">
           <span class="brand-mark" aria-hidden="true">
@@ -338,13 +446,16 @@
 
       <main>
         <section class="intro" aria-labelledby="page-title">
-          <h1 id="page-title">Battery - Keep Charging.</h1>
+          <h1 id="page-title">THE Battery</h1>
+          <p class="intro-copy">
+            Battery will lose 1% every 10 seconds. Keep volume up to max for the best effects. At 0%,
+            battery dies with a loud explosion effect.
+          </p>
         </section>
 
         <section class="monitor-card" aria-labelledby="diagram-title">
           <div class="section-heading">
-            <h2 id="diagram-title">Charging circuit</h2>
-            <span>DC power flow</span>
+            <h2 id="diagram-title" aria-live="polite">Battery level</h2>
           </div>
 
           <div class="diagram">
@@ -375,17 +486,17 @@
 
               <g aria-hidden="true">
                 <path class="flow-arrow" d="M -4 -3 L 4 0 -4 3 Z">
-                  <animateMotion dur="3.2s" repeatCount="indefinite" rotate="auto">
+                  <animateMotion dur="3.2s" begin="indefinite" repeatCount="1" rotate="auto">
                     <mpath href="#wire-path" />
                   </animateMotion>
                 </path>
                 <path class="flow-arrow" d="M -4 -3 L 4 0 -4 3 Z">
-                  <animateMotion dur="3.2s" begin="-1.06s" repeatCount="indefinite" rotate="auto">
+                  <animateMotion dur="3.2s" begin="indefinite" repeatCount="1" rotate="auto">
                     <mpath href="#wire-path" />
                   </animateMotion>
                 </path>
                 <path class="flow-arrow" d="M -4 -3 L 4 0 -4 3 Z">
-                  <animateMotion dur="3.2s" begin="-2.13s" repeatCount="indefinite" rotate="auto">
+                  <animateMotion dur="3.2s" begin="indefinite" repeatCount="1" rotate="auto">
                     <mpath href="#wire-path" />
                   </animateMotion>
                 </path>
@@ -395,8 +506,12 @@
               <text class="svg-label" x="759" y="25">BATTERY</text>
 
               <g
+                id="power-source"
                 class="power-source"
+                role="button"
+                tabindex="0"
                 aria-label="Power source"
+                aria-description="Click to send a burst of arrows toward the battery."
                 transform="translate(134 357)"
               >
                 <circle class="source-halo" r="67" />
@@ -425,36 +540,48 @@
           </div>
 
           <div class="readings">
-            <div class="level-panel">
-              <div class="level-readout">
-                <label for="level-slider">Battery level</label>
-                <output class="percentage" id="level-value" for="level-slider">100%</output>
-              </div>
-              <input
-                id="level-slider"
-                type="range"
-                min="0"
-                max="100"
-                step="1"
-                value="100"
-                aria-label="Adjust battery level"
-              />
-              <div class="range-labels" aria-hidden="true">
-                <span>0%</span><span>20%</span><span>50%</span><span>100%</span>
-              </div>
+            <div class="level-readout">
+              <span>Battery level</span>
+              <output class="percentage" id="level-value">100%</output>
             </div>
           </div>
         </section>
       </main>
     </div>
 
+    <div
+      class="battery-alert-backdrop is-hidden"
+      id="battery-alert"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="alert-title"
+      aria-describedby="alert-message"
+    >
+      <div class="battery-alert">
+        <h2 id="alert-title">Low Battery</h2>
+        <p id="alert-message">20% of battery remaining</p>
+        <button id="dismiss-alert" type="button">Dismiss</button>
+      </div>
+    </div>
+
     <script>
-      const slider = document.querySelector("#level-slider");
       const fill = document.querySelector("#battery-fill");
       const value = document.querySelector("#level-value");
+      const runtime = document.querySelector("#runtime");
+      const circuit = document.querySelector("#circuit");
+      const powerSource = document.querySelector("#power-source");
+      const drainIndicator = document.querySelector("#diagram-title");
+      const batteryAlert = document.querySelector("#battery-alert");
+      const dismissAlert = document.querySelector("#dismiss-alert");
+      const motionAnimations = circuit.querySelectorAll("animateMotion");
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      let level = 100;
+      let elapsedSeconds = 0;
+      let fullChargeClicks = 0;
+      let overloadTimeout;
+      let arrowTimeout;
 
       function updateLevel() {
-        const level = Number(slider.value);
         const color =
           level < 10
             ? "#ef7270"
@@ -465,14 +592,124 @@
                 : "#a7e887";
 
         document.documentElement.style.setProperty("--battery-color", color);
-        document.documentElement.style.setProperty("--range-progress", `${level}%`);
         fill.setAttribute("width", String((176 * level) / 100));
         value.value = `${level}%`;
         value.textContent = `${level}%`;
       }
 
-      slider.addEventListener("input", updateLevel);
+      function updateRuntime() {
+        const hours = Math.floor(elapsedSeconds / 3600);
+        const minutes = Math.floor((elapsedSeconds % 3600) / 60);
+        const seconds = elapsedSeconds % 60;
+        runtime.textContent =
+          `Battery Run Time: ${hours} hours, ${minutes} minutes, ${seconds} seconds`;
+      }
+
+      function runArrowBurst() {
+        if (reducedMotion) return;
+        clearTimeout(arrowTimeout);
+        circuit.classList.add("is-flowing");
+        motionAnimations.forEach((animation, index) => {
+          window.setTimeout(() => animation.beginElement(), index * 350);
+        });
+        arrowTimeout = window.setTimeout(() => circuit.classList.remove("is-flowing"), 4100);
+      }
+
+      function playExplosionSound() {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContext) return;
+        const audio = new AudioContext();
+        const oscillator = audio.createOscillator();
+        const gain = audio.createGain();
+        oscillator.type = "sawtooth";
+        oscillator.frequency.setValueAtTime(110, audio.currentTime);
+        oscillator.frequency.exponentialRampToValueAtTime(28, audio.currentTime + 0.45);
+        gain.gain.setValueAtTime(0.16, audio.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.48);
+        oscillator.connect(gain);
+        gain.connect(audio.destination);
+        oscillator.start();
+        oscillator.stop(audio.currentTime + 0.5);
+        oscillator.addEventListener("ended", () => audio.close(), { once: true });
+      }
+
+      function resetBattery() {
+        clearTimeout(overloadTimeout);
+        clearTimeout(arrowTimeout);
+        level = 100;
+        elapsedSeconds = 0;
+        fullChargeClicks = 0;
+        updateLevel();
+        updateRuntime();
+        drainIndicator.textContent = "Battery level";
+        batteryAlert.classList.add("is-hidden");
+        circuit.classList.remove("overloading", "is-flowing", "exploding");
+      }
+
+      function explode() {
+        clearTimeout(overloadTimeout);
+        circuit.classList.remove("overloading");
+        circuit.classList.add("exploding");
+        window.setTimeout(resetBattery, 1200);
+        playExplosionSound();
+      }
+
+      function handleChargerClick() {
+        if (circuit.classList.contains("exploding")) return;
+        powerSource.classList.remove("popping");
+        void powerSource.getBoundingClientRect();
+        powerSource.classList.add("popping");
+        runArrowBurst();
+
+        if (level !== 100) return;
+
+        fullChargeClicks += 1;
+        if (circuit.classList.contains("overloading")) {
+          explode();
+        } else if (fullChargeClicks >= 5) {
+          circuit.classList.add("overloading");
+          overloadTimeout = window.setTimeout(() => {
+            circuit.classList.remove("overloading");
+            fullChargeClicks = 0;
+          }, 3000);
+        }
+      }
+
+      function drainBattery() {
+        if (level <= 0 || circuit.classList.contains("exploding")) return;
+        level = Math.max(0, level - 1);
+        updateLevel();
+        drainIndicator.textContent = "-1%";
+        if (level === 20) {
+          batteryAlert.classList.remove("is-hidden");
+          dismissAlert.focus();
+        } else if (level === 0) {
+          explode();
+        }
+      }
+
+      function updateTimer() {
+        if (!circuit.classList.contains("exploding")) {
+          elapsedSeconds += 1;
+          updateRuntime();
+        }
+      }
+
+      powerSource.addEventListener("click", handleChargerClick);
+      powerSource.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          handleChargerClick();
+        }
+      });
+      powerSource.addEventListener("animationend", (event) => {
+        if (event.animationName === "charger-pop") powerSource.classList.remove("popping");
+      });
+      dismissAlert.addEventListener("click", () => batteryAlert.classList.add("is-hidden"));
+      window.setInterval(updateTimer, 1000);
+      window.setInterval(drainBattery, 10000);
       updateLevel();
+      updateRuntime();
     </script>
   </body>
 </html>
