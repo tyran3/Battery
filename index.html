@@ -482,8 +482,8 @@
         <section class="intro" aria-labelledby="page-title">
           <h1 id="page-title">THE Battery</h1>
           <p class="intro-copy">
-            Battery will lose 1% every 10 seconds. Keep volume up to max for the best effects. At 0%,
-            battery dies with a loud explosion effect.
+            Battery loses 1% every 10 seconds. Click the charger to add 1%. Keep volume up to max for
+            the best effects. At 0%, battery dies with a loud explosion effect.
           </p>
         </section>
 
@@ -521,17 +521,17 @@
 
               <g aria-hidden="true">
                 <path class="flow-arrow" d="M -4 -3 L 4 0 -4 3 Z">
-                  <animateMotion dur="3.2s" begin="indefinite" repeatCount="1" rotate="auto">
+                  <animateMotion dur="3.2s" begin="indefinite" repeatCount="indefinite" rotate="auto">
                     <mpath href="#wire-path" />
                   </animateMotion>
                 </path>
                 <path class="flow-arrow" d="M -4 -3 L 4 0 -4 3 Z">
-                  <animateMotion dur="3.2s" begin="indefinite" repeatCount="1" rotate="auto">
+                  <animateMotion dur="3.2s" begin="indefinite" repeatCount="indefinite" rotate="auto">
                     <mpath href="#wire-path" />
                   </animateMotion>
                 </path>
                 <path class="flow-arrow" d="M -4 -3 L 4 0 -4 3 Z">
-                  <animateMotion dur="3.2s" begin="indefinite" repeatCount="1" rotate="auto">
+                  <animateMotion dur="3.2s" begin="indefinite" repeatCount="indefinite" rotate="auto">
                     <mpath href="#wire-path" />
                   </animateMotion>
                 </path>
@@ -546,7 +546,7 @@
                 role="button"
                 tabindex="0"
                 aria-label="Power source"
-                aria-description="Click to send a burst of arrows toward the battery."
+                aria-description="Click to add one percent. The arrows keep flowing after the first click."
                 transform="translate(134 357)"
               >
                 <circle class="source-halo" r="67" />
@@ -650,9 +650,9 @@
         savedState.drainRemainingMs <= 10000
           ? savedState.drainRemainingMs
           : 10000;
+      let arrowsFlowing = savedState?.arrowsFlowing === true;
       let fullChargeClicks = 0;
       let overloadTimeout;
-      let arrowTimeout;
       let drainTimeout = null;
       let runtimeInterval = null;
       let drainDueAt = 0;
@@ -688,18 +688,18 @@
             : Math.max(1, drainDueAt - Date.now());
         localStorage.setItem(
           STORAGE_KEY,
-          JSON.stringify({ level, elapsedSeconds, drainRemainingMs: remainingMs }),
+          JSON.stringify({ level, elapsedSeconds, drainRemainingMs: remainingMs, arrowsFlowing }),
         );
       }
 
-      function runArrowBurst() {
-        if (reducedMotion) return;
-        clearTimeout(arrowTimeout);
+      function startArrowFlow() {
+        if (reducedMotion || circuit.classList.contains("is-flowing")) return;
+        arrowsFlowing = true;
         circuit.classList.add("is-flowing");
         motionAnimations.forEach((animation, index) => {
           window.setTimeout(() => animation.beginElement(), index * 350);
         });
-        arrowTimeout = window.setTimeout(() => circuit.classList.remove("is-flowing"), 4100);
+        saveState();
       }
 
       function playExplosionSound() {
@@ -722,12 +722,12 @@
 
       function resetBattery() {
         clearTimeout(overloadTimeout);
-        clearTimeout(arrowTimeout);
         clearTimeout(drainTimeout);
         drainTimeout = null;
         level = 100;
         elapsedSeconds = 0;
         drainRemainingMs = 10000;
+        arrowsFlowing = false;
         fullChargeClicks = 0;
         updateLevel();
         updateRuntime();
@@ -750,9 +750,15 @@
         powerSourceVisual.classList.remove("popping");
         void powerSourceVisual.getBoundingClientRect();
         powerSourceVisual.classList.add("popping");
-        runArrowBurst();
+        startArrowFlow();
 
-        if (level !== 100) return;
+        if (level < 100) {
+          level += 1;
+          fullChargeClicks = 0;
+          updateLevel();
+          saveState();
+          return;
+        }
 
         fullChargeClicks += 1;
         if (circuit.classList.contains("overloading")) {
@@ -852,6 +858,7 @@
       window.addEventListener("pageshow", startTimers);
       updateLevel();
       updateRuntime();
+      if (arrowsFlowing) startArrowFlow();
       startTimers();
     </script>
   </body>
