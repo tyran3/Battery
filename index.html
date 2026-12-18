@@ -143,11 +143,28 @@
 
       .section-heading h2 {
         margin: 0;
-        color: #ef7373;
+        color: #dce5dc;
         font-size: 12px;
         font-weight: 600;
         letter-spacing: 0.11em;
         text-transform: uppercase;
+      }
+
+      .renew-trigger {
+        padding: 8px 12px;
+        border: 1px solid #47627b;
+        border-radius: 8px;
+        background: #192630;
+        color: #c7e4ff;
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      .renew-trigger:hover,
+      .renew-trigger:focus-visible {
+        border-color: #83b9ee;
+        outline: none;
       }
 
       .diagram {
@@ -278,6 +295,9 @@
       .power-source {
         cursor: pointer;
         outline: none;
+      }
+
+      .power-source-visual {
         transform-box: fill-box;
         transform-origin: center;
       }
@@ -287,13 +307,13 @@
         stroke-width: 4;
       }
 
-      .power-source.popping {
+      .power-source-visual.popping {
         animation: charger-pop 220ms ease-out;
       }
 
       @keyframes charger-pop {
         45% {
-          transform: scale(1.24);
+          transform: scale(1.08);
         }
       }
 
@@ -379,6 +399,20 @@
         outline-offset: -4px;
       }
 
+      .alert-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        border-top: 1px solid #d6d6d6;
+      }
+
+      .alert-actions button {
+        border-top: 0;
+      }
+
+      .alert-actions button + button {
+        border-left: 1px solid #d6d6d6;
+      }
+
       .is-hidden {
         display: none;
       }
@@ -455,7 +489,8 @@
 
         <section class="monitor-card" aria-labelledby="diagram-title">
           <div class="section-heading">
-            <h2 id="diagram-title" aria-live="polite">Battery level</h2>
+            <h2 id="diagram-title">Battery level</h2>
+            <button class="renew-trigger" id="open-renew" type="button">Renew Battery</button>
           </div>
 
           <div class="diagram">
@@ -515,8 +550,10 @@
                 transform="translate(134 357)"
               >
                 <circle class="source-halo" r="67" />
-                <circle class="source-face" r="48" />
-                <path class="power-bolt" d="M 7 -27 -18 5 H -2 L -8 29 19 -6 H 3 L 7 -27 Z" />
+                <g id="power-source-visual" class="power-source-visual">
+                  <circle class="source-face" r="48" />
+                  <path class="power-bolt" d="M 7 -27 -18 5 H -2 L -8 29 19 -6 H 3 L 7 -27 Z" />
+                </g>
               </g>
 
               <g aria-label="Battery level">
@@ -564,22 +601,61 @@
       </div>
     </div>
 
+    <div
+      class="battery-alert-backdrop is-hidden"
+      id="renew-confirm"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="renew-title"
+      aria-describedby="renew-message"
+    >
+      <div class="battery-alert">
+        <h2 id="renew-title">Renew Battery?</h2>
+        <p id="renew-message">Are you sure you want to do this? You will lose ALL progress.</p>
+        <div class="alert-actions">
+          <button id="cancel-renew" type="button">Cancel</button>
+          <button id="confirm-renew" type="button">Renew Battery</button>
+        </div>
+      </div>
+    </div>
+
     <script>
+      const STORAGE_KEY = "battery-monitor-state";
+      const savedState = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
       const fill = document.querySelector("#battery-fill");
       const value = document.querySelector("#level-value");
       const runtime = document.querySelector("#runtime");
       const circuit = document.querySelector("#circuit");
       const powerSource = document.querySelector("#power-source");
-      const drainIndicator = document.querySelector("#diagram-title");
+      const powerSourceVisual = document.querySelector("#power-source-visual");
       const batteryAlert = document.querySelector("#battery-alert");
       const dismissAlert = document.querySelector("#dismiss-alert");
+      const renewConfirm = document.querySelector("#renew-confirm");
+      const openRenew = document.querySelector("#open-renew");
+      const cancelRenew = document.querySelector("#cancel-renew");
+      const confirmRenew = document.querySelector("#confirm-renew");
       const motionAnimations = circuit.querySelectorAll("animateMotion");
       const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      let level = 100;
-      let elapsedSeconds = 0;
+      let level =
+        Number.isInteger(savedState?.level) && savedState.level >= 0 && savedState.level <= 100
+          ? savedState.level
+          : 100;
+      let elapsedSeconds =
+        Number.isSafeInteger(savedState?.elapsedSeconds) && savedState.elapsedSeconds >= 0
+          ? savedState.elapsedSeconds
+          : 0;
+      let drainRemainingMs =
+        Number.isFinite(savedState?.drainRemainingMs) &&
+        savedState.drainRemainingMs > 0 &&
+        savedState.drainRemainingMs <= 10000
+          ? savedState.drainRemainingMs
+          : 10000;
       let fullChargeClicks = 0;
       let overloadTimeout;
       let arrowTimeout;
+      let drainTimeout = null;
+      let runtimeInterval = null;
+      let drainDueAt = 0;
 
       function updateLevel() {
         const color =
@@ -603,6 +679,17 @@
         const seconds = elapsedSeconds % 60;
         runtime.textContent =
           `Battery Run Time: ${hours} hours, ${minutes} minutes, ${seconds} seconds`;
+      }
+
+      function saveState() {
+        const remainingMs =
+          drainTimeout === null
+            ? drainRemainingMs
+            : Math.max(1, drainDueAt - Date.now());
+        localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({ level, elapsedSeconds, drainRemainingMs: remainingMs }),
+        );
       }
 
       function runArrowBurst() {
@@ -636,14 +723,18 @@
       function resetBattery() {
         clearTimeout(overloadTimeout);
         clearTimeout(arrowTimeout);
+        clearTimeout(drainTimeout);
+        drainTimeout = null;
         level = 100;
         elapsedSeconds = 0;
+        drainRemainingMs = 10000;
         fullChargeClicks = 0;
         updateLevel();
         updateRuntime();
-        drainIndicator.textContent = "Battery level";
         batteryAlert.classList.add("is-hidden");
         circuit.classList.remove("overloading", "is-flowing", "exploding");
+        saveState();
+        if (runtimeInterval !== null) scheduleDrain();
       }
 
       function explode() {
@@ -656,9 +747,9 @@
 
       function handleChargerClick() {
         if (circuit.classList.contains("exploding")) return;
-        powerSource.classList.remove("popping");
-        void powerSource.getBoundingClientRect();
-        powerSource.classList.add("popping");
+        powerSourceVisual.classList.remove("popping");
+        void powerSourceVisual.getBoundingClientRect();
+        powerSourceVisual.classList.add("popping");
         runArrowBurst();
 
         if (level !== 100) return;
@@ -679,12 +770,14 @@
         if (level <= 0 || circuit.classList.contains("exploding")) return;
         level = Math.max(0, level - 1);
         updateLevel();
-        drainIndicator.textContent = "-1%";
+        saveState();
         if (level === 20) {
           batteryAlert.classList.remove("is-hidden");
           dismissAlert.focus();
         } else if (level === 0) {
           explode();
+        } else {
+          scheduleDrain();
         }
       }
 
@@ -692,7 +785,39 @@
         if (!circuit.classList.contains("exploding")) {
           elapsedSeconds += 1;
           updateRuntime();
+          saveState();
         }
+      }
+
+      function scheduleDrain() {
+        if (document.visibilityState === "hidden" || level <= 0) return;
+        clearTimeout(drainTimeout);
+        drainDueAt = Date.now() + drainRemainingMs;
+        drainTimeout = window.setTimeout(() => {
+          drainTimeout = null;
+          drainRemainingMs = 10000;
+          drainBattery();
+        }, drainRemainingMs);
+      }
+
+      function startTimers() {
+        if (document.visibilityState === "hidden" || runtimeInterval !== null) return;
+        runtimeInterval = window.setInterval(updateTimer, 1000);
+        scheduleDrain();
+        saveState();
+      }
+
+      function stopTimers() {
+        if (runtimeInterval !== null) {
+          clearInterval(runtimeInterval);
+          runtimeInterval = null;
+        }
+        if (drainTimeout !== null) {
+          drainRemainingMs = Math.max(1, drainDueAt - Date.now());
+          clearTimeout(drainTimeout);
+          drainTimeout = null;
+        }
+        saveState();
       }
 
       powerSource.addEventListener("click", handleChargerClick);
@@ -703,13 +828,31 @@
         }
       });
       powerSource.addEventListener("animationend", (event) => {
-        if (event.animationName === "charger-pop") powerSource.classList.remove("popping");
+        if (event.animationName === "charger-pop") powerSourceVisual.classList.remove("popping");
       });
       dismissAlert.addEventListener("click", () => batteryAlert.classList.add("is-hidden"));
-      window.setInterval(updateTimer, 1000);
-      window.setInterval(drainBattery, 10000);
+      openRenew.addEventListener("click", () => {
+        renewConfirm.classList.remove("is-hidden");
+        confirmRenew.focus();
+      });
+      cancelRenew.addEventListener("click", () => {
+        renewConfirm.classList.add("is-hidden");
+        openRenew.focus();
+      });
+      confirmRenew.addEventListener("click", () => {
+        renewConfirm.classList.add("is-hidden");
+        resetBattery();
+        openRenew.focus();
+      });
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") stopTimers();
+        else startTimers();
+      });
+      window.addEventListener("pagehide", stopTimers);
+      window.addEventListener("pageshow", startTimers);
       updateLevel();
       updateRuntime();
+      startTimers();
     </script>
   </body>
 </html>
