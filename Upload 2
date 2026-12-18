@@ -1,0 +1,4 @@
+git status --short
+git add index.html
+git commit -m "Add battery monitor page"
+git push origin main
