@@ -210,7 +210,7 @@
         transition: opacity 120ms ease;
       }
 
-      .is-flowing .flow-arrow {
+      .flow-arrow.is-visible {
         opacity: 1;
       }
 
@@ -519,23 +519,7 @@
                 fill="none"
               />
 
-              <g aria-hidden="true">
-                <path class="flow-arrow" d="M -4 -3 L 4 0 -4 3 Z">
-                  <animateMotion dur="3.2s" begin="indefinite" repeatCount="indefinite" rotate="auto">
-                    <mpath href="#wire-path" />
-                  </animateMotion>
-                </path>
-                <path class="flow-arrow" d="M -4 -3 L 4 0 -4 3 Z">
-                  <animateMotion dur="3.2s" begin="indefinite" repeatCount="indefinite" rotate="auto">
-                    <mpath href="#wire-path" />
-                  </animateMotion>
-                </path>
-                <path class="flow-arrow" d="M -4 -3 L 4 0 -4 3 Z">
-                  <animateMotion dur="3.2s" begin="indefinite" repeatCount="indefinite" rotate="auto">
-                    <mpath href="#wire-path" />
-                  </animateMotion>
-                </path>
-              </g>
+              <g id="flow-arrows" aria-hidden="true"></g>
 
               <text class="svg-label" x="76" y="431">POWER SOURCE</text>
               <text class="svg-label" x="759" y="25">BATTERY</text>
@@ -621,6 +605,9 @@
 
     <script>
       const STORAGE_KEY = "battery-monitor-state";
+      const MAX_ARROW_COUNT = 12;
+      const FLOW_DURATION_SECONDS = 3.2;
+      const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
       const savedState = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
       const fill = document.querySelector("#battery-fill");
       const value = document.querySelector("#level-value");
@@ -634,7 +621,8 @@
       const openRenew = document.querySelector("#open-renew");
       const cancelRenew = document.querySelector("#cancel-renew");
       const confirmRenew = document.querySelector("#confirm-renew");
-      const motionAnimations = circuit.querySelectorAll("animateMotion");
+      const flowArrows = document.querySelector("#flow-arrows");
+      const arrows = [];
       const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       let level =
         Number.isInteger(savedState?.level) && savedState.level >= 0 && savedState.level <= 100
@@ -651,8 +639,18 @@
           ? savedState.drainRemainingMs
           : 10000;
       let arrowsFlowing = savedState?.arrowsFlowing === true;
+      let arrowCount =
+        Number.isInteger(savedState?.arrowCount) &&
+        savedState.arrowCount >= 0 &&
+        savedState.arrowCount <= MAX_ARROW_COUNT
+          ? savedState.arrowCount
+          : arrowsFlowing
+            ? 3
+            : 0;
+      arrowsFlowing ||= arrowCount > 0;
       let fullChargeClicks = 0;
       let overloadTimeout;
+      let arrowStartTimeouts = [];
       let drainTimeout = null;
       let runtimeInterval = null;
       let drainDueAt = 0;
@@ -681,6 +679,32 @@
           `Battery Run Time: ${hours} hours, ${minutes} minutes, ${seconds} seconds`;
       }
 
+      function createArrows() {
+        for (let index = 0; index < MAX_ARROW_COUNT; index += 1) {
+          const arrow = document.createElementNS(SVG_NAMESPACE, "path");
+          const motion = document.createElementNS(SVG_NAMESPACE, "animateMotion");
+          const pathReference = document.createElementNS(SVG_NAMESPACE, "mpath");
+
+          arrow.setAttribute("class", "flow-arrow");
+          arrow.setAttribute("d", "M -4 -3 L 4 0 -4 3 Z");
+          motion.setAttribute("dur", `${FLOW_DURATION_SECONDS}s`);
+          motion.setAttribute("begin", "indefinite");
+          motion.setAttribute("repeatCount", "indefinite");
+          motion.setAttribute("rotate", "auto");
+          pathReference.setAttribute("href", "#wire-path");
+          motion.append(pathReference);
+          arrow.append(motion);
+          flowArrows.append(arrow);
+          arrows.push({ element: arrow, motion });
+        }
+      }
+
+      function showArrows() {
+        arrows.forEach(({ element }, index) => {
+          element.classList.toggle("is-visible", index < arrowCount);
+        });
+      }
+
       function saveState() {
         const remainingMs =
           drainTimeout === null
@@ -688,7 +712,13 @@
             : Math.max(1, drainDueAt - Date.now());
         localStorage.setItem(
           STORAGE_KEY,
-          JSON.stringify({ level, elapsedSeconds, drainRemainingMs: remainingMs, arrowsFlowing }),
+          JSON.stringify({
+            level,
+            elapsedSeconds,
+            drainRemainingMs: remainingMs,
+            arrowsFlowing,
+            arrowCount,
+          }),
         );
       }
 
@@ -696,8 +726,9 @@
         if (reducedMotion || circuit.classList.contains("is-flowing")) return;
         arrowsFlowing = true;
         circuit.classList.add("is-flowing");
-        motionAnimations.forEach((animation, index) => {
-          window.setTimeout(() => animation.beginElement(), index * 350);
+        arrows.forEach(({ motion }, index) => {
+          const delay = (index * FLOW_DURATION_SECONDS * 1000) / MAX_ARROW_COUNT;
+          arrowStartTimeouts.push(window.setTimeout(() => motion.beginElement(), delay));
         });
         saveState();
       }
@@ -723,12 +754,19 @@
       function resetBattery() {
         clearTimeout(overloadTimeout);
         clearTimeout(drainTimeout);
+        arrowStartTimeouts.forEach((timeout) => clearTimeout(timeout));
+        arrowStartTimeouts = [];
         drainTimeout = null;
         level = 100;
         elapsedSeconds = 0;
         drainRemainingMs = 10000;
         arrowsFlowing = false;
+        arrowCount = 0;
         fullChargeClicks = 0;
+        arrows.forEach(({ element, motion }) => {
+          element.classList.remove("is-visible");
+          motion.endElement();
+        });
         updateLevel();
         updateRuntime();
         batteryAlert.classList.add("is-hidden");
@@ -751,6 +789,10 @@
         void powerSourceVisual.getBoundingClientRect();
         powerSourceVisual.classList.add("popping");
         startArrowFlow();
+        if (arrowCount < MAX_ARROW_COUNT) {
+          arrowCount += 1;
+          showArrows();
+        }
 
         if (level < 100) {
           level += 1;
@@ -770,6 +812,7 @@
             fullChargeClicks = 0;
           }, 3000);
         }
+        saveState();
       }
 
       function drainBattery() {
@@ -856,6 +899,8 @@
       });
       window.addEventListener("pagehide", stopTimers);
       window.addEventListener("pageshow", startTimers);
+      createArrows();
+      showArrows();
       updateLevel();
       updateRuntime();
       if (arrowsFlowing) startArrowFlow();
