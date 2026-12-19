@@ -242,11 +242,11 @@
           transform: scale(1);
         }
         18% {
-          filter: brightness(4);
+          filter: brightness(4) sepia(1) saturate(8) hue-rotate(315deg);
           transform: scale(1.09);
         }
         55% {
-          filter: brightness(1.8);
+          filter: brightness(2.5) sepia(1) saturate(8) hue-rotate(315deg);
           transform: scale(0.94);
           opacity: 1;
         }
@@ -721,6 +721,24 @@
       </div>
     </div>
 
+    <div
+      class="battery-alert-backdrop is-hidden"
+      id="zero-battery-alert"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="zero-battery-title"
+      aria-describedby="zero-battery-message"
+    >
+      <div class="battery-alert">
+        <h2 id="zero-battery-title">Battery at 0%</h2>
+        <p id="zero-battery-message">Renew Battery</p>
+        <div class="alert-actions">
+          <button id="dismiss-zero-battery" type="button">Dismiss</button>
+          <button id="renew-zero-battery" type="button">Renew Battery</button>
+        </div>
+      </div>
+    </div>
+
     <script>
       const STORAGE_KEY = "battery-monitor-state";
       const MAX_ARROW_COUNT = 12;
@@ -744,6 +762,9 @@
       const confirmRenew = document.querySelector("#confirm-renew");
       const fullBatteryAlert = document.querySelector("#full-battery-alert");
       const dismissFullBattery = document.querySelector("#dismiss-full-battery");
+      const zeroBatteryAlert = document.querySelector("#zero-battery-alert");
+      const dismissZeroBattery = document.querySelector("#dismiss-zero-battery");
+      const renewZeroBattery = document.querySelector("#renew-zero-battery");
       const flowArrows = document.querySelector("#flow-arrows");
       const arrows = [];
       const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -870,7 +891,7 @@
         oscillator.type = "sawtooth";
         oscillator.frequency.setValueAtTime(110, audio.currentTime);
         oscillator.frequency.exponentialRampToValueAtTime(28, audio.currentTime + 0.45);
-        gain.gain.setValueAtTime(0.16, audio.currentTime);
+        gain.gain.setValueAtTime(0.3, audio.currentTime);
         gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.48);
         oscillator.connect(gain);
         gain.connect(audio.destination);
@@ -897,19 +918,23 @@
         updateLevel();
         updateRuntime();
         batteryAlert.classList.add("is-hidden");
+        zeroBatteryAlert.classList.add("is-hidden");
         circuit.classList.remove("is-flowing", "exploding");
         saveState();
         if (runtimeInterval !== null) scheduleDrain();
       }
 
       function explode() {
+        stopTimers();
         circuit.classList.add("exploding");
-        window.setTimeout(resetBattery, 1200);
+        zeroBatteryAlert.classList.remove("is-hidden");
+        renewZeroBattery.focus();
+        window.setTimeout(() => circuit.classList.remove("exploding"), 1200);
         playExplosionSound();
       }
 
       function handleChargerClick() {
-        if (circuit.classList.contains("exploding")) return;
+        if (level <= 0 || circuit.classList.contains("exploding")) return;
         powerSourceVisual.classList.remove("popping");
         void powerSourceVisual.getBoundingClientRect();
         powerSourceVisual.classList.add("popping");
@@ -980,7 +1005,7 @@
       }
 
       function startTimers() {
-        if (document.visibilityState === "hidden" || runtimeInterval !== null) return;
+        if (document.visibilityState === "hidden" || level <= 0 || runtimeInterval !== null) return;
         runtimeInterval = window.setInterval(updateTimer, 1000);
         scheduleDrain();
         saveState();
@@ -1024,6 +1049,15 @@
         fullBatteryAlert.classList.add("is-hidden");
         powerSource.focus();
       });
+      dismissZeroBattery.addEventListener("click", () => {
+        zeroBatteryAlert.classList.add("is-hidden");
+        openRenew.focus();
+      });
+      renewZeroBattery.addEventListener("click", () => {
+        zeroBatteryAlert.classList.add("is-hidden");
+        renewConfirm.classList.remove("is-hidden");
+        confirmRenew.focus();
+      });
       openRenew.addEventListener("click", () => {
         renewConfirm.classList.remove("is-hidden");
         confirmRenew.focus();
@@ -1035,6 +1069,7 @@
       confirmRenew.addEventListener("click", () => {
         renewConfirm.classList.add("is-hidden");
         resetBattery();
+        startTimers();
         openRenew.focus();
       });
       document.addEventListener("visibilitychange", () => {
@@ -1048,7 +1083,8 @@
       updateLevel();
       updateRuntime();
       if (arrowsFlowing) startArrowFlow();
-      startTimers();
+      if (level === 0) zeroBatteryAlert.classList.remove("is-hidden");
+      else startTimers();
     </script>
   </body>
 </html>
