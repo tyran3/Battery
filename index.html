@@ -776,12 +776,22 @@
         Number.isSafeInteger(savedState?.elapsedSeconds) && savedState.elapsedSeconds >= 0
           ? savedState.elapsedSeconds
           : 0;
+      let elapsedRemainderMs =
+        Number.isInteger(savedState?.elapsedRemainderMs) &&
+        savedState.elapsedRemainderMs >= 0 &&
+        savedState.elapsedRemainderMs < 1000
+          ? savedState.elapsedRemainderMs
+          : 0;
       let drainRemainingMs =
         Number.isFinite(savedState?.drainRemainingMs) &&
         savedState.drainRemainingMs > 0 &&
         savedState.drainRemainingMs <= 10000
           ? savedState.drainRemainingMs
           : 10000;
+      let lastUpdatedAt =
+        Number.isFinite(savedState?.lastUpdatedAt) && savedState.lastUpdatedAt > 0
+          ? savedState.lastUpdatedAt
+          : Date.now();
       let arrowsFlowing = savedState?.arrowsFlowing === true;
       let arrowCount =
         Number.isInteger(savedState?.arrowCount) &&
@@ -794,9 +804,7 @@
       arrowsFlowing ||= arrowCount > 0;
       let fullChargeClicks = 0;
       let arrowStartTimeouts = [];
-      let drainTimeout = null;
       let runtimeInterval = null;
-      let drainDueAt = 0;
 
       function updateLevel() {
         const color =
@@ -820,6 +828,37 @@
         const seconds = elapsedSeconds % 60;
         runtime.textContent =
           `Battery Run Time: ${hours} hours, ${minutes} minutes, ${seconds} seconds`;
+      }
+
+      function advanceProgress(now = Date.now()) {
+        const elapsedMs = Math.max(0, now - lastUpdatedAt);
+        lastUpdatedAt = now;
+        if (elapsedMs === 0 || level <= 0) return { depleted: false, crossedTwenty: false };
+
+        const oldLevel = level;
+        const untilEmptyMs = drainRemainingMs + (level - 1) * 10000;
+        const activeMs = Math.min(elapsedMs, untilEmptyMs);
+        const accumulatedElapsedMs = elapsedRemainderMs + activeMs;
+        elapsedSeconds += Math.floor(accumulatedElapsedMs / 1000);
+        elapsedRemainderMs = accumulatedElapsedMs % 1000;
+
+        const timeAfterNextDrain = elapsedMs - drainRemainingMs;
+        const drains =
+          elapsedMs < drainRemainingMs
+            ? 0
+            : 1 + Math.floor(timeAfterNextDrain / 10000);
+        const depleted = drains >= level;
+        level = depleted ? 0 : level - drains;
+        drainRemainingMs = depleted
+          ? 10000
+          : elapsedMs < drainRemainingMs
+            ? drainRemainingMs - elapsedMs
+            : 10000 - (timeAfterNextDrain % 10000);
+
+        return {
+          depleted,
+          crossedTwenty: oldLevel > 20 && level <= 20 && level > 0,
+        };
       }
 
       function createArrows() {
@@ -849,16 +888,14 @@
       }
 
       function saveState() {
-        const remainingMs =
-          drainTimeout === null
-            ? drainRemainingMs
-            : Math.max(1, drainDueAt - Date.now());
         localStorage.setItem(
           STORAGE_KEY,
           JSON.stringify({
             level,
             elapsedSeconds,
-            drainRemainingMs: remainingMs,
+            elapsedRemainderMs,
+            drainRemainingMs,
+            lastUpdatedAt,
             arrowsFlowing,
             arrowCount,
           }),
@@ -901,13 +938,13 @@
       }
 
       function resetBattery() {
-        clearTimeout(drainTimeout);
         arrowStartTimeouts.forEach((timeout) => clearTimeout(timeout));
         arrowStartTimeouts = [];
-        drainTimeout = null;
         level = 100;
         elapsedSeconds = 0;
+        elapsedRemainderMs = 0;
         drainRemainingMs = 10000;
+        lastUpdatedAt = Date.now();
         arrowsFlowing = false;
         arrowCount = 0;
         fullChargeClicks = 0;
@@ -921,7 +958,6 @@
         zeroBatteryAlert.classList.add("is-hidden");
         circuit.classList.remove("is-flowing", "exploding");
         saveState();
-        if (runtimeInterval !== null) scheduleDrain();
       }
 
       function explode() {
@@ -934,6 +970,7 @@
       }
 
       function handleChargerClick() {
+        updateTimer();
         if (level <= 0 || circuit.classList.contains("exploding")) return;
         powerSourceVisual.classList.remove("popping");
         void powerSourceVisual.getBoundingClientRect();
@@ -964,6 +1001,7 @@
       function drainBattery() {
         if (level <= 0 || circuit.classList.contains("exploding")) return;
         level = Math.max(0, level - 1);
+        drainRemainingMs = 10000;
         fullChargeClicks = 0;
         updateLevel();
         saveState();
@@ -972,12 +1010,11 @@
           dismissAlert.focus();
         } else if (level === 0) {
           explode();
-        } else {
-          scheduleDrain();
         }
       }
 
       function handleAction() {
+        updateTimer();
         if (level <= 0 || circuit.classList.contains("exploding")) return;
         batteryIndicator.classList.remove("is-hit");
         void batteryIndicator.getBoundingClientRect();
@@ -986,28 +1023,21 @@
       }
 
       function updateTimer() {
-        if (!circuit.classList.contains("exploding")) {
-          elapsedSeconds += 1;
-          updateRuntime();
-          saveState();
+        if (circuit.classList.contains("exploding")) return;
+        const progress = advanceProgress();
+        updateLevel();
+        updateRuntime();
+        saveState();
+        if (progress.crossedTwenty) {
+          batteryAlert.classList.remove("is-hidden");
+          dismissAlert.focus();
         }
-      }
-
-      function scheduleDrain() {
-        if (document.visibilityState === "hidden" || level <= 0) return;
-        clearTimeout(drainTimeout);
-        drainDueAt = Date.now() + drainRemainingMs;
-        drainTimeout = window.setTimeout(() => {
-          drainTimeout = null;
-          drainRemainingMs = 10000;
-          drainBattery();
-        }, drainRemainingMs);
+        if (progress.depleted) explode();
       }
 
       function startTimers() {
         if (document.visibilityState === "hidden" || level <= 0 || runtimeInterval !== null) return;
         runtimeInterval = window.setInterval(updateTimer, 1000);
-        scheduleDrain();
         saveState();
       }
 
@@ -1015,11 +1045,6 @@
         if (runtimeInterval !== null) {
           clearInterval(runtimeInterval);
           runtimeInterval = null;
-        }
-        if (drainTimeout !== null) {
-          drainRemainingMs = Math.max(1, drainDueAt - Date.now());
-          clearTimeout(drainTimeout);
-          drainTimeout = null;
         }
         saveState();
       }
@@ -1073,17 +1098,22 @@
         openRenew.focus();
       });
       document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "hidden") stopTimers();
-        else startTimers();
+        if (document.visibilityState === "visible") {
+          updateTimer();
+          startTimers();
+        }
       });
       window.addEventListener("pagehide", stopTimers);
       window.addEventListener("pageshow", startTimers);
       createArrows();
       showArrows();
+      const initialProgress = advanceProgress();
       updateLevel();
       updateRuntime();
       if (arrowsFlowing) startArrowFlow();
-      if (level === 0) zeroBatteryAlert.classList.remove("is-hidden");
+      if (initialProgress.crossedTwenty) batteryAlert.classList.remove("is-hidden");
+      if (initialProgress.depleted) explode();
+      else if (level === 0) zeroBatteryAlert.classList.remove("is-hidden");
       else startTimers();
     </script>
   </body>
