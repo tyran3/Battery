@@ -335,6 +335,77 @@
         pointer-events: none;
       }
 
+      .action-button {
+        cursor: pointer;
+        outline: none;
+      }
+
+      .action-button rect {
+        fill: #a92f36;
+        stroke: #f06b70;
+        stroke-width: 2;
+      }
+
+      .action-button text {
+        fill: #fff;
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        pointer-events: none;
+        text-anchor: middle;
+      }
+
+      .action-button:hover rect,
+      .action-button:focus-visible rect {
+        fill: #c63a42;
+        stroke: #ffb0b0;
+      }
+
+      .battery-indicator {
+        transform-box: fill-box;
+        transform-origin: center;
+      }
+
+      .battery-indicator.is-hit {
+        animation: battery-shake 480ms ease-in-out;
+      }
+
+      .battery-indicator.is-hit .battery-shell,
+      .battery-indicator.is-hit .battery-cap,
+      .battery-indicator.is-hit .battery-fill {
+        animation: battery-flash 480ms ease-out;
+      }
+
+      @keyframes battery-shake {
+        0%,
+        100% {
+          transform: translateX(0);
+        }
+        20%,
+        60% {
+          transform: translateX(-6px);
+        }
+        40%,
+        80% {
+          transform: translateX(6px);
+        }
+      }
+
+      @keyframes battery-flash {
+        0%,
+        100% {
+          filter: none;
+        }
+        25%,
+        65% {
+          filter: brightness(1.5) drop-shadow(0 0 10px #ff4545);
+        }
+        45%,
+        85% {
+          filter: brightness(0.7) sepia(1) saturate(8) hue-rotate(315deg);
+        }
+      }
+
       .readings {
         display: block;
         padding: 22px 28px 25px;
@@ -560,7 +631,19 @@
                 </g>
               </g>
 
-              <g aria-label="Battery level">
+              <g
+                id="action-button"
+                class="action-button"
+                role="button"
+                tabindex="0"
+                aria-label="Action: decrease battery by one percent"
+                transform="translate(134 245)"
+              >
+                <rect x="-45" y="-20" width="90" height="40" rx="10" />
+                <text y="5">ACTION</text>
+              </g>
+
+              <g id="battery-indicator" class="battery-indicator" aria-label="Battery level">
                 <rect class="battery-shell" x="738" y="46" width="202" height="100" rx="14" />
                 <rect class="battery-cap" x="944" y="77" width="13" height="38" rx="4" />
                 <rect
@@ -650,6 +733,8 @@
       const circuit = document.querySelector("#circuit");
       const powerSource = document.querySelector("#power-source");
       const powerSourceVisual = document.querySelector("#power-source-visual");
+      const actionButton = document.querySelector("#action-button");
+      const batteryIndicator = document.querySelector("#battery-indicator");
       const chargeFeedback = document.querySelector("#charge-feedback");
       const batteryAlert = document.querySelector("#battery-alert");
       const dismissAlert = document.querySelector("#dismiss-alert");
@@ -867,6 +952,14 @@
         }
       }
 
+      function handleAction() {
+        if (level <= 0 || circuit.classList.contains("exploding")) return;
+        batteryIndicator.classList.remove("is-hit");
+        void batteryIndicator.getBoundingClientRect();
+        batteryIndicator.classList.add("is-hit");
+        drainBattery();
+      }
+
       function updateTimer() {
         if (!circuit.classList.contains("exploding")) {
           elapsedSeconds += 1;
@@ -907,10 +1000,17 @@
       }
 
       powerSource.addEventListener("click", handleChargerClick);
+      actionButton.addEventListener("click", handleAction);
       powerSource.addEventListener("keydown", (event) => {
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
           handleChargerClick();
+        }
+      });
+      actionButton.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          handleAction();
         }
       });
       powerSource.addEventListener("animationend", (event) => {
