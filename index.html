@@ -104,6 +104,155 @@
         height: 16px;
       }
 
+      .compass-trigger {
+        position: fixed;
+        z-index: 11;
+        top: 16px;
+        right: 18px;
+        display: grid;
+        width: 42px;
+        height: 42px;
+        place-items: center;
+        border: 1px solid #405249;
+        border-radius: 12px;
+        background: #19231d;
+        color: #b6e4ff;
+        cursor: pointer;
+      }
+
+      .compass-trigger svg {
+        width: 21px;
+        height: 21px;
+      }
+
+      .compass-trigger:hover,
+      .compass-trigger:focus-visible {
+        border-color: #9dccec;
+        outline: none;
+      }
+
+      .tyran-panel {
+        position: fixed;
+        z-index: 10;
+        top: 68px;
+        right: 18px;
+        width: min(340px, calc(100vw - 28px));
+        max-height: calc(100vh - 82px);
+        overflow-y: auto;
+        padding: 20px;
+        border: 1px solid #3c4a41;
+        border-radius: 16px;
+        background: #17201a;
+        box-shadow: 0 20px 60px rgb(0 0 0 / 55%);
+      }
+
+      .panel-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 17px;
+      }
+
+      .panel-heading h2 {
+        margin: 0;
+        font-size: 17px;
+        font-weight: 650;
+      }
+
+      .panel-close {
+        display: grid;
+        width: 30px;
+        height: 30px;
+        place-items: center;
+        border: 1px solid #3c4a41;
+        border-radius: 8px;
+        background: transparent;
+        color: #d7e1d8;
+        cursor: pointer;
+        font-size: 18px;
+      }
+
+      .keypad-code {
+        width: 100%;
+        margin-bottom: 10px;
+        padding: 11px;
+        border: 1px solid #46594d;
+        border-radius: 8px;
+        background: #0e1510;
+        color: #fff;
+        font-size: 20px;
+        letter-spacing: 0.35em;
+        text-align: center;
+      }
+
+      .keypad-error {
+        min-height: 18px;
+        margin: 0 0 10px;
+        color: #ff8585;
+        font-size: 12px;
+        text-align: center;
+      }
+
+      .keypad {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+
+      .keypad button {
+        min-height: 42px;
+        border: 1px solid #3d4d42;
+        border-radius: 8px;
+        background: #222f26;
+        color: #edf4ee;
+        cursor: pointer;
+        font-size: 15px;
+        font-weight: 600;
+      }
+
+      .keypad button:hover,
+      .keypad button:focus-visible {
+        border-color: #9dccec;
+        outline: none;
+      }
+
+      .panel-controls {
+        display: grid;
+        gap: 12px;
+      }
+
+      .panel-control {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px;
+        border: 1px solid #35443a;
+        border-radius: 10px;
+        background: #1d2921;
+        color: #e8efe9;
+        font-size: 13px;
+      }
+
+      .mode-toggle {
+        min-width: 62px;
+        padding: 7px 10px;
+        border: 1px solid #4d5e51;
+        border-radius: 7px;
+        background: #29352d;
+        color: #dce5dc;
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 650;
+      }
+
+      .mode-toggle[aria-checked="true"] {
+        border-color: #a7e887;
+        background: #27422a;
+        color: #c7f5ad;
+      }
+
       main {
         padding-top: clamp(34px, 6vh, 64px);
       }
@@ -230,6 +379,14 @@
         transition:
           width 350ms ease,
           fill 350ms ease;
+      }
+
+      .infinite-health .battery-shell {
+        stroke: #f2c94c;
+      }
+
+      .infinite-health .battery-cap {
+        fill: #f2c94c;
       }
 
       .exploding {
@@ -376,6 +533,16 @@
         animation: battery-flash 480ms ease-out;
       }
 
+      .battery-indicator.destroying {
+        animation: battery-shake 450ms ease-in-out;
+      }
+
+      .battery-indicator.destroying .battery-shell,
+      .battery-indicator.destroying .battery-cap,
+      .battery-indicator.destroying .battery-fill {
+        animation: destroy-flash 450ms ease-out;
+      }
+
       @keyframes battery-shake {
         0%,
         100% {
@@ -403,6 +570,17 @@
         45%,
         85% {
           filter: brightness(0.7) sepia(1) saturate(8) hue-rotate(315deg);
+        }
+      }
+
+      @keyframes destroy-flash {
+        0%,
+        100% {
+          filter: none;
+        }
+        30%,
+        70% {
+          filter: brightness(2) sepia(1) saturate(10) hue-rotate(315deg);
         }
       }
 
@@ -505,6 +683,16 @@
         .page {
           width: min(100% - 28px, 520px);
           padding-top: 22px;
+        }
+
+        .compass-trigger {
+          top: 12px;
+          right: 12px;
+        }
+
+        .tyran-panel {
+          top: 62px;
+          right: 12px;
         }
 
         .run-info {
@@ -673,6 +861,84 @@
       </main>
     </div>
 
+    <button
+      class="compass-trigger"
+      id="compass-trigger"
+      type="button"
+      aria-label="Open Tyran panel"
+      aria-expanded="false"
+      aria-controls="tyran-panel"
+    >
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5" />
+        <path d="m15.7 8.3-2.4 5-5 2.4 2.4-5 5-2.4Z" fill="currentColor" />
+        <path d="M12 3v2M21 12h-2M12 21v-2M3 12h2" stroke="currentColor" stroke-width="1.2" />
+      </svg>
+    </button>
+
+    <aside class="tyran-panel is-hidden" id="tyran-panel" aria-label="Tyran panel">
+      <section id="access-screen" aria-labelledby="access-title">
+        <div class="panel-heading">
+          <h2 id="access-title">tyran panel</h2>
+          <button class="panel-close" id="close-panel" type="button" aria-label="Close panel">×</button>
+        </div>
+        <input
+          class="keypad-code"
+          id="keypad-code"
+          type="password"
+          inputmode="none"
+          maxlength="4"
+          aria-label="Four digit access code"
+          autocomplete="off"
+          readonly
+        />
+        <p class="keypad-error" id="keypad-error" aria-live="polite"></p>
+        <div class="keypad" aria-label="Code keypad">
+          <button type="button" data-key="1">1</button>
+          <button type="button" data-key="2">2</button>
+          <button type="button" data-key="3">3</button>
+          <button type="button" data-key="4">4</button>
+          <button type="button" data-key="5">5</button>
+          <button type="button" data-key="6">6</button>
+          <button type="button" data-key="7">7</button>
+          <button type="button" data-key="8">8</button>
+          <button type="button" data-key="9">9</button>
+          <button type="button" data-key="clear">Clear</button>
+          <button type="button" data-key="0">0</button>
+          <button type="button" data-key="backspace" aria-label="Delete last digit">⌫</button>
+        </div>
+      </section>
+
+      <section id="control-screen" class="is-hidden" aria-labelledby="control-title">
+        <div class="panel-heading">
+          <h2 id="control-title">tyran panel</h2>
+          <button class="panel-close" id="close-controls" type="button" aria-label="Close panel">×</button>
+        </div>
+        <div class="panel-controls">
+          <div class="panel-control">
+            <span>Infinite Battery Health</span>
+            <button
+              class="mode-toggle"
+              id="infinite-toggle"
+              type="button"
+              role="switch"
+              aria-checked="false"
+            >Off</button>
+          </div>
+          <div class="panel-control">
+            <span>Destroy Battery</span>
+            <button
+              class="mode-toggle"
+              id="destroy-toggle"
+              type="button"
+              role="switch"
+              aria-checked="false"
+            >Off</button>
+          </div>
+        </div>
+      </section>
+    </aside>
+
     <div
       class="battery-alert-backdrop is-hidden"
       id="battery-alert"
@@ -748,6 +1014,15 @@
       const fill = document.querySelector("#battery-fill");
       const value = document.querySelector("#level-value");
       const runtime = document.querySelector("#runtime");
+      const compassTrigger = document.querySelector("#compass-trigger");
+      const tyranPanel = document.querySelector("#tyran-panel");
+      const accessScreen = document.querySelector("#access-screen");
+      const controlScreen = document.querySelector("#control-screen");
+      const closePanelButtons = document.querySelectorAll(".panel-close");
+      const keypadCode = document.querySelector("#keypad-code");
+      const keypadError = document.querySelector("#keypad-error");
+      const infiniteToggle = document.querySelector("#infinite-toggle");
+      const destroyToggle = document.querySelector("#destroy-toggle");
       const circuit = document.querySelector("#circuit");
       const powerSource = document.querySelector("#power-source");
       const powerSourceVisual = document.querySelector("#power-source-visual");
@@ -768,10 +1043,14 @@
       const flowArrows = document.querySelector("#flow-arrows");
       const arrows = [];
       const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      let destroyBattery = savedState?.destroyBattery === true;
+      let infiniteBattery = !destroyBattery && savedState?.infiniteBattery === true;
+      let keypadEntry = "";
       let level =
         Number.isInteger(savedState?.level) && savedState.level >= 0 && savedState.level <= 100
           ? savedState.level
           : 100;
+      if (destroyBattery) level = 0;
       let elapsedSeconds =
         Number.isSafeInteger(savedState?.elapsedSeconds) && savedState.elapsedSeconds >= 0
           ? savedState.elapsedSeconds
@@ -805,10 +1084,13 @@
       let fullChargeClicks = 0;
       let arrowStartTimeouts = [];
       let runtimeInterval = null;
+      let destroyEffectInterval = null;
+      let explosionAudio = null;
 
       function updateLevel() {
-        const color =
-          level < 10
+        const color = infiniteBattery
+          ? "#f2c94c"
+          : level < 10
             ? "#ef7270"
             : level < 40
               ? "#f49a53"
@@ -817,9 +1099,10 @@
                 : "#a7e887";
 
         document.documentElement.style.setProperty("--battery-color", color);
-        fill.setAttribute("width", String((176 * level) / 100));
-        value.value = `${level}%`;
-        value.textContent = `${level}%`;
+        batteryIndicator.classList.toggle("infinite-health", infiniteBattery);
+        fill.setAttribute("width", String(infiniteBattery ? 176 : (176 * level) / 100));
+        value.value = infiniteBattery ? "∞" : `${level}%`;
+        value.textContent = infiniteBattery ? "∞" : `${level}%`;
       }
 
       function updateRuntime() {
@@ -833,9 +1116,18 @@
       function advanceProgress(now = Date.now()) {
         const elapsedMs = Math.max(0, now - lastUpdatedAt);
         lastUpdatedAt = now;
-        if (elapsedMs === 0 || level <= 0) return { depleted: false, crossedTwenty: false };
+        if (elapsedMs === 0 || (level <= 0 && !infiniteBattery && !destroyBattery)) {
+          return { depleted: false, crossedTwenty: false };
+        }
 
         const oldLevel = level;
+        if (infiniteBattery || destroyBattery) {
+          const accumulatedElapsedMs = elapsedRemainderMs + elapsedMs;
+          elapsedSeconds += Math.floor(accumulatedElapsedMs / 1000);
+          elapsedRemainderMs = accumulatedElapsedMs % 1000;
+          return { depleted: false, crossedTwenty: false };
+        }
+
         const untilEmptyMs = drainRemainingMs + (level - 1) * 10000;
         const activeMs = Math.min(elapsedMs, untilEmptyMs);
         const accumulatedElapsedMs = elapsedRemainderMs + activeMs;
@@ -898,6 +1190,8 @@
             lastUpdatedAt,
             arrowsFlowing,
             arrowCount,
+            infiniteBattery,
+            destroyBattery,
           }),
         );
       }
@@ -919,28 +1213,42 @@
         chargeFeedback.classList.add("is-rising");
       }
 
-      function playExplosionSound() {
+      function playExplosionSound(volume = 0.3) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContext || !explosionAudio || explosionAudio.state === "closed") return;
+        if (explosionAudio.state === "suspended") void explosionAudio.resume();
+        const oscillator = explosionAudio.createOscillator();
+        const gain = explosionAudio.createGain();
+        oscillator.type = "sawtooth";
+        oscillator.frequency.setValueAtTime(110, explosionAudio.currentTime);
+        oscillator.frequency.exponentialRampToValueAtTime(28, explosionAudio.currentTime + 0.45);
+        gain.gain.setValueAtTime(volume, explosionAudio.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, explosionAudio.currentTime + 0.48);
+        oscillator.connect(gain);
+        gain.connect(explosionAudio.destination);
+        oscillator.start();
+        oscillator.stop(explosionAudio.currentTime + 0.5);
+      }
+
+      function unlockExplosionAudio() {
         const AudioContext = window.AudioContext || window.webkitAudioContext;
         if (!AudioContext) return;
-        const audio = new AudioContext();
-        const oscillator = audio.createOscillator();
-        const gain = audio.createGain();
-        oscillator.type = "sawtooth";
-        oscillator.frequency.setValueAtTime(110, audio.currentTime);
-        oscillator.frequency.exponentialRampToValueAtTime(28, audio.currentTime + 0.45);
-        gain.gain.setValueAtTime(0.3, audio.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.48);
-        oscillator.connect(gain);
-        gain.connect(audio.destination);
-        oscillator.start();
-        oscillator.stop(audio.currentTime + 0.5);
-        oscillator.addEventListener("ended", () => audio.close(), { once: true });
+        if (!explosionAudio || explosionAudio.state === "closed") {
+          explosionAudio = new AudioContext();
+        }
+        if (explosionAudio.state === "suspended") void explosionAudio.resume();
       }
 
       function resetBattery() {
+        if (destroyEffectInterval !== null) {
+          clearInterval(destroyEffectInterval);
+          destroyEffectInterval = null;
+        }
         arrowStartTimeouts.forEach((timeout) => clearTimeout(timeout));
         arrowStartTimeouts = [];
         level = 100;
+        infiniteBattery = false;
+        destroyBattery = false;
         elapsedSeconds = 0;
         elapsedRemainderMs = 0;
         drainRemainingMs = 10000;
@@ -952,8 +1260,11 @@
           element.classList.remove("is-visible");
           motion.endElement();
         });
+        batteryIndicator.classList.remove("destroying", "infinite-health");
+        circuit.classList.remove("destroy-mode");
         updateLevel();
         updateRuntime();
+        updateModeToggles();
         batteryAlert.classList.add("is-hidden");
         zeroBatteryAlert.classList.add("is-hidden");
         circuit.classList.remove("is-flowing", "exploding");
@@ -969,9 +1280,113 @@
         playExplosionSound();
       }
 
+      function updateModeToggles() {
+        for (const [toggle, enabled] of [
+          [infiniteToggle, infiniteBattery],
+          [destroyToggle, destroyBattery],
+        ]) {
+          toggle.setAttribute("aria-checked", String(enabled));
+          toggle.textContent = enabled ? "On" : "Off";
+        }
+      }
+
+      function runDestroyEffect() {
+        if (!destroyBattery || document.visibilityState === "hidden") return;
+        batteryIndicator.classList.remove("destroying");
+        void batteryIndicator.getBoundingClientRect();
+        batteryIndicator.classList.add("destroying");
+        playExplosionSound(0.08);
+      }
+
+      function setInfiniteBattery(enabled) {
+        updateTimer();
+        if (enabled && destroyBattery) setDestroyBattery(false);
+        fullChargeClicks = 0;
+        infiniteBattery = enabled;
+        if (enabled) {
+          batteryAlert.classList.add("is-hidden");
+          zeroBatteryAlert.classList.add("is-hidden");
+          fullBatteryAlert.classList.add("is-hidden");
+        } else if (level === 0) {
+          zeroBatteryAlert.classList.remove("is-hidden");
+        }
+        updateLevel();
+        updateModeToggles();
+        if (level > 0 || infiniteBattery) startTimers();
+        else stopTimers();
+        saveState();
+      }
+
+      function setDestroyBattery(enabled) {
+        fullChargeClicks = 0;
+        if (enabled) {
+          destroyBattery = true;
+          infiniteBattery = false;
+          updateTimer();
+          level = 0;
+          lastUpdatedAt = Date.now();
+          batteryAlert.classList.add("is-hidden");
+          zeroBatteryAlert.classList.add("is-hidden");
+          fullBatteryAlert.classList.add("is-hidden");
+          circuit.classList.add("destroy-mode");
+          runDestroyEffect();
+          if (destroyEffectInterval !== null) clearInterval(destroyEffectInterval);
+          destroyEffectInterval = window.setInterval(runDestroyEffect, 500);
+          startTimers();
+        } else {
+          updateTimer();
+          destroyBattery = false;
+          if (destroyEffectInterval !== null) {
+            clearInterval(destroyEffectInterval);
+            destroyEffectInterval = null;
+          }
+          batteryIndicator.classList.remove("destroying");
+          circuit.classList.remove("destroy-mode");
+          level = 100;
+          drainRemainingMs = 10000;
+          lastUpdatedAt = Date.now();
+        }
+        updateLevel();
+        updateModeToggles();
+        if (level > 0 || infiniteBattery || destroyBattery) startTimers();
+        saveState();
+      }
+
+      function closeTyranPanel() {
+        tyranPanel.classList.add("is-hidden");
+        compassTrigger.setAttribute("aria-expanded", "false");
+        keypadEntry = "";
+        keypadCode.value = "";
+        keypadError.textContent = "";
+        accessScreen.classList.remove("is-hidden");
+        controlScreen.classList.add("is-hidden");
+        compassTrigger.focus();
+      }
+
+      function enterKeypadDigit(digit) {
+        if (keypadEntry.length >= 4) return;
+        keypadEntry += digit;
+        keypadCode.value = keypadEntry;
+        if (keypadEntry.length !== 4) return;
+
+        if (keypadEntry === "3516") {
+          keypadError.textContent = "";
+          accessScreen.classList.add("is-hidden");
+          controlScreen.classList.remove("is-hidden");
+          updateModeToggles();
+          infiniteToggle.focus();
+        } else {
+          keypadEntry = "";
+          keypadCode.value = "";
+          keypadError.textContent = "Incorrect code. Try again.";
+        }
+      }
+
       function handleChargerClick() {
         updateTimer();
-        if (level <= 0 || circuit.classList.contains("exploding")) return;
+        if (level <= 0 || infiniteBattery || destroyBattery || circuit.classList.contains("exploding")) {
+          return;
+        }
         powerSourceVisual.classList.remove("popping");
         void powerSourceVisual.getBoundingClientRect();
         powerSourceVisual.classList.add("popping");
@@ -999,7 +1414,9 @@
       }
 
       function drainBattery() {
-        if (level <= 0 || circuit.classList.contains("exploding")) return;
+        if (level <= 0 || infiniteBattery || destroyBattery || circuit.classList.contains("exploding")) {
+          return;
+        }
         level = Math.max(0, level - 1);
         drainRemainingMs = 10000;
         fullChargeClicks = 0;
@@ -1015,7 +1432,9 @@
 
       function handleAction() {
         updateTimer();
-        if (level <= 0 || circuit.classList.contains("exploding")) return;
+        if (level <= 0 || infiniteBattery || destroyBattery || circuit.classList.contains("exploding")) {
+          return;
+        }
         batteryIndicator.classList.remove("is-hit");
         void batteryIndicator.getBoundingClientRect();
         batteryIndicator.classList.add("is-hit");
@@ -1036,7 +1455,13 @@
       }
 
       function startTimers() {
-        if (document.visibilityState === "hidden" || level <= 0 || runtimeInterval !== null) return;
+        if (
+          document.visibilityState === "hidden" ||
+          (level <= 0 && !infiniteBattery && !destroyBattery) ||
+          runtimeInterval !== null
+        ) {
+          return;
+        }
         runtimeInterval = window.setInterval(updateTimer, 1000);
         saveState();
       }
@@ -1097,6 +1522,43 @@
         startTimers();
         openRenew.focus();
       });
+      compassTrigger.addEventListener("click", () => {
+        const opening = tyranPanel.classList.contains("is-hidden");
+        tyranPanel.classList.toggle("is-hidden", !opening);
+        compassTrigger.setAttribute("aria-expanded", String(opening));
+        if (opening) tyranPanel.querySelector("[data-key]").focus();
+        else closeTyranPanel();
+      });
+      closePanelButtons.forEach((button) => {
+        button.addEventListener("click", closeTyranPanel);
+      });
+      tyranPanel.querySelectorAll("[data-key]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const key = button.getAttribute("data-key");
+          if (key === "clear") {
+            keypadEntry = "";
+            keypadCode.value = "";
+            keypadError.textContent = "";
+          } else if (key === "backspace") {
+            keypadEntry = keypadEntry.slice(0, -1);
+            keypadCode.value = keypadEntry;
+            keypadError.textContent = "";
+          } else {
+            enterKeypadDigit(key);
+          }
+        });
+      });
+      infiniteToggle.addEventListener("click", () => setInfiniteBattery(!infiniteBattery));
+      destroyToggle.addEventListener("click", () => {
+        unlockExplosionAudio();
+        setDestroyBattery(!destroyBattery);
+      });
+      document.addEventListener("pointerdown", unlockExplosionAudio);
+      batteryIndicator.addEventListener("animationend", (event) => {
+        if (event.animationName === "battery-shake") {
+          batteryIndicator.classList.remove("destroying");
+        }
+      });
       document.addEventListener("visibilitychange", () => {
         if (document.visibilityState === "visible") {
           updateTimer();
@@ -1108,12 +1570,20 @@
       createArrows();
       showArrows();
       const initialProgress = advanceProgress();
+      updateModeToggles();
       updateLevel();
       updateRuntime();
       if (arrowsFlowing) startArrowFlow();
+      if (destroyBattery) {
+        circuit.classList.add("destroy-mode");
+        runDestroyEffect();
+        destroyEffectInterval = window.setInterval(runDestroyEffect, 500);
+      }
       if (initialProgress.crossedTwenty) batteryAlert.classList.remove("is-hidden");
       if (initialProgress.depleted) explode();
-      else if (level === 0) zeroBatteryAlert.classList.remove("is-hidden");
+      else if (level === 0 && !destroyBattery && !infiniteBattery) {
+        zeroBatteryAlert.classList.remove("is-hidden");
+      }
       else startTimers();
     </script>
   </body>
