@@ -222,6 +222,111 @@
         gap: 12px;
       }
 
+      .panel-video {
+        position: relative;
+        width: 100%;
+        margin-top: 16px;
+        overflow: hidden;
+        border: 1px solid #39483e;
+        border-radius: 10px;
+        background: #080b09;
+        aspect-ratio: 16 / 9;
+      }
+
+      .panel-video video,
+      .panel-video iframe {
+        display: block;
+        width: 100%;
+        height: 100%;
+        border: 0;
+      }
+
+      .panel-video video {
+        background: #000;
+        object-fit: contain;
+      }
+
+      .panel-video [hidden] {
+        display: none;
+      }
+
+      .video-expand {
+        position: absolute;
+        right: 8px;
+        bottom: 8px;
+        display: grid;
+        width: 36px;
+        height: 36px;
+        place-items: center;
+        border: 1px solid rgb(255 255 255 / 35%);
+        border-radius: 8px;
+        background: rgb(0 0 0 / 72%);
+        color: #fff;
+        cursor: pointer;
+      }
+
+      .playlist-controls {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        margin-top: 10px;
+      }
+
+      .playlist-controls button,
+      .playlist-controls select {
+        min-height: 34px;
+        border: 1px solid #3d4d42;
+        border-radius: 8px;
+        background: #222f26;
+        color: #edf4ee;
+        cursor: pointer;
+      }
+
+      .playlist-controls button {
+        min-width: 38px;
+        font-size: 18px;
+      }
+
+      .playlist-controls select {
+        padding: 0 8px;
+      }
+
+      .playlist-status {
+        min-height: 16px;
+        margin: 6px 0 0;
+        color: #b7c6bb;
+        font-size: 11px;
+        text-align: center;
+      }
+
+      .playlist-status a {
+        color: #9dccec;
+      }
+
+      .video-expand svg {
+        width: 19px;
+        height: 19px;
+      }
+
+      .panel-video.is-expanded {
+        position: fixed;
+        z-index: 20;
+        inset: 12px;
+        width: auto;
+        height: auto;
+        max-height: calc(100vh - 24px);
+        margin: 0;
+        aspect-ratio: auto;
+        box-shadow: 0 0 0 100vmax rgb(0 0 0 / 88%);
+      }
+
+      .panel-video.is-expanded video,
+      .panel-video.is-expanded iframe {
+        width: 100%;
+        height: 100%;
+      }
+
       .panel-control {
         display: flex;
         align-items: center;
@@ -968,6 +1073,60 @@
             >Off</button>
           </div>
         </div>
+        <div class="panel-video" id="panel-video">
+          <video
+            id="playlist-video"
+            controls
+            playsinline
+            preload="metadata"
+            aria-label="Video playlist clip"
+          ></video>
+          <iframe
+            id="medal-video"
+            title="Playlist clip hosted on Medal"
+            allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+            allowfullscreen
+            referrerpolicy="strict-origin-when-cross-origin"
+            hidden
+          ></iframe>
+          <button
+            class="video-expand"
+            id="video-expand"
+            type="button"
+            aria-label="Expand video"
+            aria-pressed="false"
+          >
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path
+                d="M8 3H3v5m0-5 6 6M16 21h5v-5m0 5-6-6"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </button>
+        </div>
+        <div class="playlist-controls" aria-label="Video playlist controls">
+          <button id="previous-clip" type="button" aria-label="Previous clip" title="Previous clip">←</button>
+          <label for="clip-selector">Clip
+            <select id="clip-selector" aria-label="Choose a clip">
+              <option value="0">1 of 11</option>
+              <option value="1">2 of 11</option>
+              <option value="2">3 of 11</option>
+              <option value="3">4 of 11</option>
+              <option value="4">5 of 11</option>
+              <option value="5">6 of 11</option>
+              <option value="6">7 of 11</option>
+              <option value="7">8 of 11</option>
+              <option value="8">9 of 11</option>
+              <option value="9">10 of 11</option>
+              <option value="10">11 of 11</option>
+            </select>
+          </label>
+          <button id="next-clip" type="button" aria-label="Next clip" title="Next clip">→</button>
+        </div>
+        <p class="playlist-status" id="playlist-status" role="status" aria-live="polite"></p>
       </section>
     </aside>
 
@@ -1042,6 +1201,24 @@
       const MAX_ARROW_COUNT = 12;
       const FLOW_DURATION_SECONDS = 3.2;
       const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
+      const CLIP_PLAYLIST = [
+        { src: "assets/clips/clip-01.mp4" },
+        { src: "assets/clips/clip-02.mp4" },
+        { src: "assets/clips/clip-03.mp4" },
+        { src: "assets/clips/clip-04.mp4" },
+        { src: "assets/clips/clip-05.mp4" },
+        { src: "assets/clips/clip-06.mp4" },
+        { src: "assets/clips/clip-07.mp4" },
+        { src: "assets/clips/clip-08.mp4" },
+        { src: "assets/clips/clip-09.mp4" },
+        {
+          embedUrl:
+            "https://medal.tv/clip/1BLsdAr7IohJkv5unG3?invite=cr-MSxZeDUsNDkwOTMwNzM5",
+          url:
+            "https://medal.tv/games/roblox/clips/1BLsdAr7IohJkv5unG3?invite=cr-MSxZeDUsNDkwOTMwNzM5",
+        },
+        { src: "assets/clips/clip-11.mp4" },
+      ];
       const savedState = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
       const fill = document.querySelector("#battery-fill");
       const value = document.querySelector("#level-value");
@@ -1051,6 +1228,12 @@
       const accessScreen = document.querySelector("#access-screen");
       const controlScreen = document.querySelector("#control-screen");
       const closePanelButtons = document.querySelectorAll(".panel-close");
+      const playlistVideo = document.querySelector("#playlist-video");
+      const medalVideo = document.querySelector("#medal-video");
+      const panelVideo = document.querySelector("#panel-video");
+      const videoExpand = document.querySelector("#video-expand");
+      const clipSelector = document.querySelector("#clip-selector");
+      const playlistStatus = document.querySelector("#playlist-status");
       const keypadCode = document.querySelector("#keypad-code");
       const keypadError = document.querySelector("#keypad-error");
       const infiniteToggle = document.querySelector("#infinite-toggle");
@@ -1396,7 +1579,59 @@
         saveState();
       }
 
-      function closeTyranPanel() {
+      function stopPanelVideo() {
+        playlistVideo.pause();
+        playlistVideo.removeAttribute("src");
+        playlistVideo.load();
+        medalVideo.removeAttribute("src");
+        playlistVideo.hidden = false;
+        medalVideo.hidden = true;
+        panelVideo.classList.remove("is-expanded");
+        videoExpand.setAttribute("aria-pressed", "false");
+        videoExpand.setAttribute("aria-label", "Expand video");
+        clipSelector.value = "0";
+        playlistStatus.textContent = "";
+      }
+
+      function loadPlaylistClip(index, autoplay = false) {
+        const clipIndex = (index + CLIP_PLAYLIST.length) % CLIP_PLAYLIST.length;
+        const clip = CLIP_PLAYLIST[clipIndex];
+        clipSelector.value = String(clipIndex);
+        playlistVideo.pause();
+        playlistVideo.removeAttribute("src");
+        playlistVideo.load();
+        medalVideo.removeAttribute("src");
+        playlistStatus.textContent = "";
+
+        if (clip.embedUrl) {
+          playlistVideo.hidden = true;
+          medalVideo.hidden = false;
+          medalVideo.src = `${clip.embedUrl}&autoplay=1&muted=0`;
+          const fallback = document.createElement("a");
+          fallback.href = clip.url;
+          fallback.target = "_blank";
+          fallback.rel = "noopener noreferrer";
+          fallback.textContent = "Open clip 10 on Medal";
+          playlistStatus.append("Clip 10 is hosted on Medal. ", fallback);
+          return;
+        }
+
+        medalVideo.hidden = true;
+        playlistVideo.hidden = false;
+        playlistVideo.src = clip.src;
+        playlistVideo.load();
+        if (autoplay) {
+          const playback = playlistVideo.play();
+          if (playback) {
+            playback.catch(() => {
+              playlistStatus.textContent = "Playback was blocked. Press Play to start the clip with audio.";
+            });
+          }
+        }
+      }
+
+      function closeTyranPanel(restoreFocus = true) {
+        stopPanelVideo();
         tyranPanel.classList.add("is-hidden");
         compassTrigger.setAttribute("aria-expanded", "false");
         keypadEntry = "";
@@ -1404,7 +1639,7 @@
         keypadError.textContent = "";
         accessScreen.classList.remove("is-hidden");
         controlScreen.classList.add("is-hidden");
-        compassTrigger.focus();
+        if (restoreFocus) compassTrigger.focus();
       }
 
       function enterKeypadDigit(digit) {
@@ -1417,6 +1652,7 @@
           keypadError.textContent = "";
           accessScreen.classList.add("is-hidden");
           controlScreen.classList.remove("is-hidden");
+          loadPlaylistClip(0, true);
           updateModeToggles();
           infiniteToggle.focus();
         } else {
@@ -1576,6 +1812,34 @@
       closePanelButtons.forEach((button) => {
         button.addEventListener("click", closeTyranPanel);
       });
+      videoExpand.addEventListener("click", () => {
+        const expanded = panelVideo.classList.toggle("is-expanded");
+        videoExpand.setAttribute("aria-pressed", String(expanded));
+        videoExpand.setAttribute("aria-label", expanded ? "Shrink video" : "Expand video");
+      });
+      document.querySelector("#previous-clip").addEventListener("click", () => {
+        loadPlaylistClip(Number(clipSelector.value) - 1, true);
+      });
+      document.querySelector("#next-clip").addEventListener("click", () => {
+        loadPlaylistClip(Number(clipSelector.value) + 1, true);
+      });
+      clipSelector.addEventListener("change", () => {
+        loadPlaylistClip(Number(clipSelector.value), true);
+      });
+      playlistVideo.addEventListener("ended", () => {
+        loadPlaylistClip(Number(clipSelector.value) + 1, true);
+      });
+      playlistVideo.addEventListener("error", () => {
+        if (playlistVideo.hidden) return;
+        playlistStatus.textContent = "This clip could not be loaded.";
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && panelVideo.classList.contains("is-expanded")) {
+          panelVideo.classList.remove("is-expanded");
+          videoExpand.setAttribute("aria-pressed", "false");
+          videoExpand.setAttribute("aria-label", "Expand video");
+        }
+      });
       tyranPanel.querySelectorAll("[data-key]").forEach((button) => {
         button.addEventListener("click", () => {
           const key = button.getAttribute("data-key");
@@ -1607,9 +1871,20 @@
         if (document.visibilityState === "visible") {
           updateTimer();
           startTimers();
+        } else {
+          closeTyranPanel(false);
+          if (explosionAudio && explosionAudio.state === "running") {
+            void explosionAudio.suspend();
+          }
         }
       });
-      window.addEventListener("pagehide", stopTimers);
+      window.addEventListener("pagehide", () => {
+        stopTimers();
+        closeTyranPanel(false);
+        if (explosionAudio && explosionAudio.state === "running") {
+          void explosionAudio.suspend();
+        }
+      });
       window.addEventListener("pageshow", startTimers);
       createArrows();
       showArrows();
